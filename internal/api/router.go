@@ -30,7 +30,7 @@ func (s *Server) Handler() http.Handler {
 	r.Group(func(page chi.Router) {
 		page.Use(s.cors)
 		// Preflights are answered by cors and never reach a handler.
-		for _, p := range []string{"/api/comments", "/api/comments/{id}", "/api/comments/{id}/replies"} {
+		for _, p := range []string{"/api/comments", "/api/comments/{id}", "/api/comments/{id}/replies", "/api/comments/{id}/screenshot"} {
 			page.Options(p, func(http.ResponseWriter, *http.Request) {})
 		}
 		page.Group(func(page chi.Router) {
@@ -40,6 +40,7 @@ func (s *Server) Handler() http.Handler {
 			page.Get("/api/comments/{id}", s.pageGet)
 			page.Patch("/api/comments/{id}", s.pagePatch)
 			page.Post("/api/comments/{id}/replies", s.pageReply)
+			page.Put("/api/comments/{id}/screenshot", s.pageScreenshot)
 		})
 	})
 
@@ -53,10 +54,12 @@ func (s *Server) Handler() http.Handler {
 		inbox.Get("/inbox/api/comments/{id}", s.inboxGet)
 		inbox.Patch("/inbox/api/comments/{id}", s.inboxPatch)
 		inbox.Post("/inbox/api/comments/{id}/replies", s.inboxReply)
+		inbox.Get("/inbox/api/comments/{id}/screenshot", s.inboxScreenshot)
 	})
 
 	if s.Overlay != nil {
 		r.Get("/overlay.js", s.Overlay.ServeHTTP)
+		r.Get("/shot.js", s.Overlay.ServeHTTP)
 	}
 	if s.Inbox != nil {
 		r.Get(web.InboxPrefix+"*", s.Inbox.ServeHTTP)

@@ -52,11 +52,18 @@ func Inbox() http.Handler {
 	})
 }
 
-// Overlay serves overlay.js for apps that load it from this server rather than
-// vendoring it. Revalidated on every load, so a deploy reaches pages at once.
+// Overlay serves overlay.js, for apps that load it from this server rather
+// than vendoring it, and shot.js, the screenshot library the overlay loads
+// only when someone turns screenshots on. Revalidated on every load, so a
+// deploy reaches pages at once.
 func Overlay() http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		body, err := fs.ReadFile(sdk, "sdk/overlay.js")
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		name := path.Base(r.URL.Path)
+		if name != "overlay.js" && name != "shot.js" {
+			http.NotFound(w, r)
+			return
+		}
+		body, err := fs.ReadFile(sdk, "sdk/"+name)
 		if err != nil {
 			http.Error(w, "the overlay is not built into this binary: run `make ui`", http.StatusNotFound)
 			return

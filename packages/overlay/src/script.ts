@@ -31,6 +31,13 @@ const apiTransport: Transport = {
     if (!r.ok) throw new Error(`${r.status} ${await r.text()}`)
     return r.json()
   },
+  async upload(path, file) {
+    const r = await fetch(base + path, {
+      method: 'PUT', credentials: 'omit', body: file,
+      headers: { 'x-tack-project': project, 'content-type': file.type || 'application/octet-stream' },
+    })
+    if (!r.ok) throw new Error(`${r.status} ${await r.text()}`)
+  },
 }
 
 const start = () => mount(base && project ? apiTransport : localTransport)

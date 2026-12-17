@@ -169,3 +169,8 @@ button { cursor: pointer; }
 .danger:disabled { background: #fff; color: var(--quiet); border-color: var(--rule); cursor: default; }
 @media (max-width: 1000px) { .env-search, .env-delete { display: none; } }
 .nowrap { white-space: nowrap; }
+
+/* screenshot taken with the comment */
+.shot { display: block; margin: 0 0 20px; border: 1px solid var(--rule); border-radius: 3px; overflow: hidden; line-height: 0; }
+.shot img { width: 100%; height: auto; }
+.shot:hover { border-color: var(--ink); }

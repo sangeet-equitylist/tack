@@ -22,6 +22,9 @@
     },
     "packages/overlay": {
       "name": "@vr/overlay",
+      "dependencies": {
+        "html2canvas-pro": "2.6.7",
+      },
       "devDependencies": {
         "happy-dom": "^20.0.0",
       },
@@ -53,6 +56,8 @@
     "entities": ["entities@7.0.1", "", {}, "sha512-TWrgLOFUQTH994YUyl1yT4uyavY5nNB5muff+RtWaqNVCAK408b5ZnnbNAUEWLTCpum9w6arT70i1XdQ4UeOPA=="],
 
     "happy-dom": ["happy-dom@20.14.6", "", { "dependencies": { "@types/node": ">=20.0.0", "@types/whatwg-mimetype": "^3.0.2", "@types/ws": "^8.18.1", "buffer-image-size": "^0.6.4", "entities": "^7.0.1", "whatwg-mimetype": "^3.0.0", "ws": "^8.21.0" } }, "sha512-5DDsf4QmEIlRL6NkCv/fxSjYHHkZceL/IaYQdJc2h3G7DRTEai++VTjbfL0LB9geW2VrA3+vrjF3Efx+OTtX0Q=="],
+
+    "html2canvas-pro": ["html2canvas-pro@2.6.7", "", {}, "sha512-LHMM2ScK3EM5ZAS+SiNBiWmXFWrHuySIeElt87pvJdvUn3VbG6WxptMxx435nbyZ50YrOPcSPAEb7uHMPwtu4g=="],
 
     "react": ["react@19.3.1", "", {}, "sha512-QNhWdt7nrgVWWQG58QuGsAR3jv3Hbe4mb4vz7w2csnHavciZJgda1CPNaldF6eVxv90ud3jUXpKlHL69gO38yw=="],
 

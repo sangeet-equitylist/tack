@@ -117,6 +117,7 @@ type commentJSON struct {
 	ResolvedBy *string        `json:"resolved_by"`
 	ResolvedAt *string        `json:"resolved_at"`
 	Anchor     map[string]any `json:"anchor"`
+	HasShot    bool           `json:"has_screenshot"`
 	Replies    []struct {
 		AuthorName string `json:"author_name"`
 	} `json:"replies"`

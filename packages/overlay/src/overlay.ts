@@ -1,8 +1,11 @@
 import { getAnchor, findAnchor, normText, type Anchor } from './anchor.ts'
+import { capture } from './shot.ts'
 
 export interface Transport {
   base: string // API/dashboard origin, used for "open in dashboard" links ('' = no backend)
   request<T = any>(method: string, path: string, body?: unknown): Promise<T>
+  // Present only with a review server: local mode has nowhere to keep images.
+  upload?(path: string, file: Blob): Promise<void>
 }
 // The review server refused this page (unknown project, origin not allowed, paused).
 // The message is the server's, shown in the dock as-is.
@@ -26,6 +29,7 @@ const STATUS_LABEL: Record<Status, string> = { open: 'Open', in_progress: 'In pr
 const isDone = (s: Status) => s === 'resolved' || s === 'wontfix'
 const MODE_KEY = 'vr:mode'
 const NAME_KEY = 'vr:name' // alias shown on comments; no accounts
+const SHOT_KEY = 'vr:shot' // '1' when this person has screenshots turned on (off by default)
 
 // Redline: review marks are crimson so they never read as part of the (indigo) app.
 const STYLE = `
@@ -138,6 +142,16 @@ textarea::placeholder { color: #A29EAB }
 .pop .ctx b { color: #D6293E; font-weight: 600 }
 .pop .ctx span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .pop textarea { margin: 0 16px; width: calc(100% - 32px) }
+
+/* composer: screenshot */
+.shotrow { display: flex; align-items: center; gap: 10px; margin: 10px 16px 0; font-size: 12px; color: #76727F }
+.shotrow label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer }
+.shotrow input { accent-color: #D6293E; margin: 0 }
+.thumb { position: relative; display: inline-block; line-height: 0 }
+.thumb img { width: 96px; height: 60px; object-fit: cover; object-position: top left; border: 1px solid #E8E6ED; border-radius: 6px }
+.card .thumb .b, .thumb .b { position: absolute; height: 18px; border-radius: 50%; top: -7px; right: -7px; width: 18px; height: 18px; border-radius: 50%; background: #1E1C24; color: #fff;
+  font-size: 11px; line-height: 18px; justify-content: center; padding: 0 }
+.card .thumb .b:hover { background: #D6293E }
 
 /* thread */
 .num { width: 22px; height: 22px; border-radius: 50%; background: #D6293E; color: #fff; font-size: 11px; font-weight: 600;
@@ -686,11 +700,20 @@ export function mount(t: Transport) {
       saveBtn.setAttribute('disabled', '')
       try {
         const c = await t.request<Comment>('POST', '/api/comments', { url: location.href, anchor: getAnchor(el), body, author_name: myName })
+        let note = 'Comment added'
+        if (shot && t.upload) {
+          try {
+            await t.upload(`/api/comments/${c.id}/screenshot`, shot)
+            note = 'Comment added with screenshot'
+          } catch {
+            note = "Comment added, but the screenshot didn't upload"
+          }
+        }
         stopPick()
         justCreated = c.id
         await load()
         openThread(c.id)
-        toast('Comment added')
+        toast(note)
       } catch (e) {
         saveBtn.removeAttribute('disabled')
         error = e instanceof AccessError ? e.message : "Couldn't save. Try again."
@@ -699,9 +722,42 @@ export function mount(t: Transport) {
     }
     ta.addEventListener('keydown', (e) => (e.metaKey || e.ctrlKey) && e.key === 'Enter' && save())
     const saveBtn = h('button', { class: 'b red', onclick: save }, 'Comment')
+
+    // Screenshot: off unless this person turned it on. Taken now, while the
+    // page still shows what they are commenting on; shown before it is sent.
+    let shot: Blob | null = null
+    const shotRow = h('div', { class: 'shotrow' })
+    const renderShot = (state: 'off' | 'taking' | 'ready' | 'failed') => {
+      const box = h('input', { type: 'checkbox', checked: state !== 'off' }) as HTMLInputElement
+      box.addEventListener('change', () => {
+        localStorage.setItem(SHOT_KEY, box.checked ? '1' : '0')
+        box.checked ? take() : ((shot = null), renderShot('off'))
+      })
+      const extra = state === 'taking' ? h('span', {}, 'Taking screenshot…')
+        : state === 'failed' ? h('span', {}, "Couldn't take a screenshot")
+        : state === 'ready' && shot ? h('span', { class: 'thumb' },
+            h('img', { src: URL.createObjectURL(shot), alt: 'Screenshot to attach' }),
+            h('button', { class: 'b', title: 'Remove screenshot', 'aria-label': 'Remove screenshot',
+              onclick: () => ((shot = null), renderShot('off')) }, '×'))
+        : null
+      fill(shotRow, h('label', {}, box, 'Screenshot'), extra)
+    }
+    const take = async () => {
+      renderShot('taking')
+      try {
+        shot = await capture(t.base, el)
+        renderShot('ready')
+      } catch {
+        shot = null
+        renderShot('failed')
+      }
+    }
+    if (t.upload) localStorage.getItem(SHOT_KEY) === '1' ? take() : renderShot('off')
+
     fill(pop,
       h('div', { class: 'ctx' }, h('b', {}, kindOf(tag)), snippet && h('span', {}, snippet)),
       ta,
+      t.upload && shotRow,
       h('div', { class: 'foot' },
         h('span', { class: 'hint' }, key(`${MOD}↵`), 'to save'),
         h('button', { class: 'b', onclick: () => ((pop.hidden = true), undefined) }, 'Cancel'),

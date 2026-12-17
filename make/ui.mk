@@ -6,7 +6,7 @@ ui: overlay inbox ## Build the overlay and the inbox into internal/web for embed
 .PHONY: overlay
 overlay: ## Build the overlay script and copy it into internal/web/sdk
 	bun run --filter '@vr/overlay' build
-	cp packages/overlay/dist/overlay.js $(WEB)/sdk/overlay.js
+	cp packages/overlay/dist/overlay.js packages/overlay/dist/shot.js $(WEB)/sdk/
 
 .PHONY: inbox
 inbox: ## Build the inbox app into internal/web/dist (served at /inbox/)

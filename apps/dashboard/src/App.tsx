@@ -19,6 +19,7 @@ type Comment = {
   author_name: string
   resolved_by: string | null
   reply_count: number
+  has_screenshot: boolean
   created_at: string
   replies?: Reply[]
 }
@@ -307,6 +308,12 @@ function Detail({ id, me, onClose, onChange }: { id: string; me: string; onClose
             <div><b>{c.author_name}</b><time dateTime={c.created_at}>{fmt(c.created_at)}</time></div>
           </header>
           <p className="body">{c.body}</p>
+
+          {c.has_screenshot && (
+            <a className="shot" href={`${API}/comments/${c.id}/screenshot`} target="_blank" rel="noreferrer" title="Open full size">
+              <img src={`${API}/comments/${c.id}/screenshot`} alt="Screenshot taken when the comment was made" loading="lazy" />
+            </a>
+          )}
 
           <figure className="element">
             {c.anchor.text ? <blockquote>{c.anchor.text}</blockquote> : <blockquote className="mute">This element has no text</blockquote>}

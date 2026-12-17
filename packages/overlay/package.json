@@ -7,9 +7,12 @@
   },
   "scripts": {
     "test": "bun test",
-    "build": "bun build src/script.ts --minify --format=iife --target=browser --outfile=dist/overlay.js"
+    "build": "bun build src/script.ts --minify --format=iife --target=browser --outfile=dist/overlay.js && bun build src/shot-lib.ts --minify --format=iife --target=browser --outfile=dist/shot.js"
   },
   "devDependencies": {
     "happy-dom": "^20.0.0"
+  },
+  "dependencies": {
+    "html2canvas-pro": "2.6.7"
   }
 }
