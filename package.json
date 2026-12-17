@@ -1,5 +1,5 @@
 {
-  "name": "visual-review",
+  "name": "tack",
   "private": true,
   "type": "module",
   "workspaces": [
@@ -7,11 +7,9 @@
     "apps/*"
   ],
   "scripts": {
-    "dev": "bun --hot apps/api/src/index.ts",
-    "start": "bun apps/api/src/index.ts",
-    "build": "bun run --filter '@vr/overlay' build",
-    "test": "bun run --filter '@vr/overlay' --filter '@vr/api' test",
-    "typecheck": "tsc -p packages/overlay && tsc -p apps/api"
+    "build": "make ui",
+    "test": "bun run --filter '@vr/overlay' test",
+    "typecheck": "tsc -p packages/overlay && tsc -p apps/dashboard"
   },
   "devDependencies": {
     "typescript": "^5.9.0",

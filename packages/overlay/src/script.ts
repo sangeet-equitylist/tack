@@ -1,29 +1,37 @@
 // Embeddable entry:
-//   <script src="overlay.js" defer></script>                        -> no backend: localStorage + console.log
-//   <script src="overlay.js" data-api="https://review.host" defer>  -> real API (apps/api)
-import { mount, AuthError, type Transport } from './overlay.ts'
+//   <script src="overlay.js" defer></script>
+//       no backend: comments in localStorage, every action logged to the console
+//   <script src="https://review.host/overlay.js" data-project="TACK-EQL-PREVIEWS" defer></script>
+//       shared comments via tackserver; data-api defaults to the host the script came from
+//   <script src="/vendored/overlay.js" data-api="https://review.host" data-project="…" defer></script>
+//       vendored script, remote API
+import { mount, AccessError, type Transport } from './overlay.ts'
 import { localTransport } from './local.ts'
 
 const script = document.currentScript as HTMLScriptElement | null
-const base = (script?.dataset.api ?? '').replace(/\/$/, '')
+const project = script?.dataset.project ?? ''
+const scriptOrigin = script?.src ? new URL(script.src, location.href).origin : ''
+const base = (script?.dataset.api || (project ? scriptOrigin : '')).replace(/\/$/, '')
 
+// No cookies, no credentials: the project key is a public name and the
+// server checks this page's Origin against the project's allowlist.
 const apiTransport: Transport = {
   base,
   async request(method, path, body) {
     const r = await fetch(base + path, {
       method,
-      credentials: 'include',
-      headers: body ? { 'content-type': 'application/json' } : {},
+      credentials: 'omit',
+      headers: { 'x-tack-project': project, ...(body ? { 'content-type': 'application/json' } : {}) },
       body: body ? JSON.stringify(body) : undefined,
     })
-    if (r.status === 401) throw new AuthError()
+    if (r.status === 401 || r.status === 403 || r.status === 503) {
+      const msg = (await r.json().catch(() => null))?.error?.message
+      throw new AccessError(msg || `review server answered ${r.status}`)
+    }
     if (!r.ok) throw new Error(`${r.status} ${await r.text()}`)
     return r.json()
   },
-  signIn() {
-    window.open(`${base}/api/auth/google?popup=1`, 'vr-signin', 'width=500,height=650')
-  },
 }
 
-const start = () => mount(base ? apiTransport : localTransport)
+const start = () => mount(base && project ? apiTransport : localTransport)
 document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', start) : start()

@@ -1,67 +1,77 @@
-# Visual Review
+# Tack
 
-Click any element on a page, leave a comment, triage comments in a dashboard. Internal tool, Google sign-in restricted to `@equitylist.co`.
+Click any element on a page, leave a comment, triage comments in an inbox. Internal QA tool, used on EquityList PR preview environments.
 
 ```
-packages/overlay/   on-page UI (picker, pins, threads), loaded via a script tag
-apps/api/           Bun.serve + Bun.sql (Postgres). Also serves the dashboard at / and /overlay.js
-apps/dashboard/     React inbox (bundled by Bun's HTML import, no separate build)
+packages/overlay/    the on-page tool (TypeScript, closed Shadow DOM), loaded by a script tag
+apps/dashboard/      the inbox (React), built and embedded into tackserver
+cmd/tackserver/    the server (Go): comment API, inbox at /inbox/, overlay at /overlay.js
+internal/            config · origin · store (Postgres) · iap · api · web (embedded assets) · serverd
+make/                make targets, one file per concern (cairn layout)
 ```
+
+The server follows cairn's structure: one Go binary, YAML config with `${env:}` references, embedded goose migrations, and the UI and script embedded with `go:embed`.
 
 ## Run locally
 
+Needs Go 1.27, Bun and a local Postgres.
+
 ```sh
 bun install
-createdb visual_review
-bun --port=3000 fixtures/test.html                               # sample page, no backend needed
-DEV_LOGIN=1 ALLOWED_ORIGINS=http://localhost:3000 bun run dev   # optional API on :8787, migrates on start
+make build              # overlay + inbox, then bin/tackserver with both embedded
+make serve              # :8089, migrates, seeds TACK-EQL-PREVIEWS, inbox bypasses IAP as dev@equitylist.co
+make fixture            # :3000 — /test (no backend) and /shared (talks to :8089)
 ```
 
-Sign in without Google at `http://localhost:8787/api/auth/dev?email=you@equitylist.co` (only when `DEV_LOGIN=1` and not production).
+- **Inbox:** http://localhost:8089/inbox/
+- **Overlay with shared comments:** http://localhost:3000/shared
+- **Overlay with no backend (localStorage):** http://localhost:3000/test
+
+`make help` lists every target.
+
+## Two ways to load the overlay
+
+```html
+<!-- no backend: comments in this browser's localStorage, every action logged to the console -->
+<script src="overlay.js" defer></script>
+
+<!-- shared comments: data-api defaults to the host the script was loaded from -->
+<script src="https://TACK_HOST/overlay.js" data-project="TACK-EQL-PREVIEWS" defer></script>
+
+<!-- vendored script (served by the app itself), remote API -->
+<script src="/visual-review/overlay.js" data-api="https://TACK_HOST" data-project="TACK-EQL-PREVIEWS" defer></script>
+```
 
 ## Using it
 
-- **Turn on**: click **Review** (bottom right) or `Alt+Shift+C`.
-- **Pick a mode** the first time: **Commenter** (add comments) or **Reviewer** (change status). You can switch any time. Everyone sees all comments and can reply in either mode.
-- **Commenting**: **+ Comment** (or `C`), hover, click the element, type, `⌘/Ctrl+Enter`.
-  While picking: `↑` parent, `↓` back down, `←/→` siblings, `Enter` select, `Esc` cancel. The `↑` level sticks: go up once from a table cell and every row you hover is selected whole.
-- **Shortcuts** (when on, not typing): `C` comment · `J/K` next/prev comment · `R` reply · `L` list · `M` switch mode · `Esc` close/turn off · `?` help. `Alt+Shift+C` works anywhere.
-- **Links**: each comment saves its page URL. `page#vr=<id>` (the "Copy link" / dashboard "Open on page" buttons) opens the page, scrolls to the element and opens the thread.
-- **Detached** (grey pin): the element couldn't be found any more. The pin is shown at its original position.
+- **Turn it on:** click **Review** at the bottom centre, or press `⌥⇧C` / `Alt+Shift+C`.
+- **First time:** type the name your comments should show. There are no accounts; the name is saved in the browser. Then pick **Commenter** (add comments) or **Reviewer** (change status). Switch any time with `M`.
+- **Comment:** press `C`, hover, click, type, then `⌘↵`.
+  - `↑` selects the container around the element, and the level sticks: one `↑` from a table cell selects whole rows.
+- **Hints:** the strip above the dock always shows the keys that work right now. Press `?` for the full list.
+- **Links:** "Copy link" gives `page#vr=<id>`, which opens the page, scrolls to the element and opens the thread.
 
-## Add to a page (script tag)
+## Projects
 
-No backend (comments in localStorage, every action `console.log`ged):
+A project is an app allowed to post comments. Its key ships in the page, so it's a public name, not a secret. Its **origin list** is what restricts posting, checked in the CORS preflight and again on every request. `https://*.equitylist.co` admits every subdomain, which is how PR previews work without registering each one.
 
-```html
-<script src="overlay.js" defer></script>   <!-- bun run build -> packages/overlay/dist/overlay.js -->
+```sh
+bin/tackserver project list
+bin/tackserver project create VR-OTHER-APP --name "Other app" --origin https://other.example.com
+bin/tackserver project origins VR-OTHER-APP --origin https://other.example.com --origin http://localhost:5173
+bin/tackserver project pause TACK-EQL-PREVIEWS     # refuse page requests within 10 s, no redeploy
+bin/tackserver project resume TACK-EQL-PREVIEWS
 ```
 
-With the API:
-
-```html
-<script src="https://REVIEW_HOST/overlay.js" data-api="https://REVIEW_HOST" defer></script>
-```
-
-The page's origin must be in `ALLOWED_ORIGINS`. Wildcards are supported, e.g. `https://*.equitylist.co`.
-
-## Env (API)
-
-| var | default | |
-|---|---|---|
-| `DATABASE_URL` | `postgres://localhost/visual_review` | |
-| `PUBLIC_URL` | `http://localhost:8787` | used for the OAuth redirect `${PUBLIC_URL}/api/auth/callback` |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | — | required in production |
-| `ALLOWED_DOMAIN` | `equitylist.co` | |
-| `ALLOWED_ORIGINS` | `http://localhost:5173,http://localhost:3000` | pages allowed to call the API |
-| `DEV_LOGIN` | off | `1` enables `/api/auth/dev` outside production |
-
-Session cookie is `SameSite=None; Secure`, because the overlay calls the API cross-origin. Host the API on an `equitylist.co` subdomain so the cookie stays same-site with the app.
+Projects listed in `tackserver.example.yaml` are created the first time the server starts, and left alone after that.
 
 ## Test
 
 ```sh
-createdb visual_review_test
-bun run test        # anchoring (happy-dom) + API (real Postgres)
-bun run typecheck
+make db-test-create     # once: the throwaway database the API tests rebuild each run
+make check              # gofmt, go vet, 150-line file guideline, typecheck, Go + overlay tests
 ```
+
+## Deployment
+
+Not decided yet. `deployment.md` holds the notes so far, and cairn's `devops/` is the likely template.

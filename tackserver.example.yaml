@@ -1,0 +1,65 @@
+# tackserver configuration.
+#
+# Copy to tackserver.yaml and edit. tackserver looks for that file in the
+# working directory, then ./config/, then ~/.config/tack/, then
+# /etc/tack/ — or wherever `--config` points.
+#
+# Precedence, weakest to strongest: defaults, this file, environment variables
+# (TACK_*, DATABASE_URL), then flags. `tackserver config` prints what
+# resolved. ${env:NAME} reads a variable; ${env:NAME:-fallback} gives a default.
+# Keep credentials in the environment, not here.
+version: 1
+
+# production refuses inbox.devEmail and requires inbox.iapAudience.
+env: development
+
+server:
+  # Loopback by default: put a proxy in front rather than exposing this.
+  addr: 127.0.0.1:8089
+  # What browsers use to reach it, once a proxy is in front.
+  publicUrl: ""
+  shutdownGrace: 15s
+
+database:
+  url: ${env:DATABASE_URL:-postgres://localhost:5432/tack?sslmode=disable}
+  maxConns: 8
+  # Apply migrations at startup. Fine for one instance; several should run
+  # `tackserver migrate` as a deploy step.
+  migrate: false
+
+log:
+  level: info   # debug, info, warn, error
+  format: text  # text for a terminal, json for anything that collects logs
+
+inbox:
+  # The IAP backend service the inbox sits behind:
+  #   /projects/<project-number>/global/backendServices/<backend-service-id>
+  # Every inbox request must carry an IAP assertion signed for this audience.
+  iapAudience: ${env:TACK_IAP_AUDIENCE:-}
+  # Local development only: skip IAP and act as this person. Refused when
+  # env is production. `make serve` sets it through TACK_INBOX_DEV_EMAIL.
+  devEmail: ""
+
+# Refuse every page request, for every project, until restarted with false.
+# For one project, use `tackserver project pause KEY` instead (no restart).
+paused: false
+
+# Apps allowed to post comments. The key ships in the page's script tag, so it
+# is a public name, not a credential: origins is what restricts posting, and
+# the browser enforces it through the CORS preflight.
+#
+# The file seeds; the table owns. A project here is created on the first start
+# that finds it missing and left alone after that, so `tackserver project
+# pause` or `project origins` changes survive restarts. Add projects later with
+# `tackserver project create`.
+#
+# Origins are scheme://host[:port] — no path, no trailing slash — or
+# scheme://*.domain to admit every subdomain (PR preview environments).
+projects:
+  - key: TACK-EQL-PREVIEWS
+    name: EquityList previews
+    origins:
+      - https://*.equitylist.co
+      - https://localhost:3102
+      - http://localhost:3102
+      - http://localhost:3000

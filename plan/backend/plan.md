@@ -1,5 +1,8 @@
 # Visual Review backend: generic multi-app service
 
+> **Status (17 Dec 2026): built as a Go server in cairn's structure** (`cmd/reviewserver`, `internal/*`, `make/*.mk`), not the Bun API this plan first described. See `llm/README.md`.
+> Still open: deployment and `devops/` (user: "discuss later"), and the monolith partial's `data-api`/`data-project` plus 16 layouts plus a test.
+
 ## Context
 The overlay works and is integrated into the monolith, but comments live in each browser's localStorage, so teammates can't see each other's comments. The user wants one backend that **any app** can use, not just the monolith.
 

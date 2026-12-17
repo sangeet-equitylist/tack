@@ -2,7 +2,7 @@
 body { margin: 0; font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #111827; background: #f9fafb; }
 .app { max-width: 1280px; margin: 0 auto; padding: 16px 24px; }
 header { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; }
-header strong { font-size: 18px; margin-right: auto; }
+header strong { font-size: 18px; margin-right: 8px; }
 .muted { color: #6b7280; }
 .wrap { word-break: break-all; }
 .btn, button, select, input, textarea { font: inherit; }
@@ -37,3 +37,9 @@ tbody tr:hover, tbody tr.selected { background: #eef2ff; }
 .drawer textarea { width: 100%; min-height: 80px; border: 1px solid #d1d5db; border-radius: 6px; padding: 8px; margin-top: 12px; }
 .reply { border-top: 1px solid #f3f4f6; padding: 8px 0; }
 .signin { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 20vh; }
+header select { border: 1px solid #d1d5db; border-radius: 6px; padding: 6px 8px; background: #fff; }
+header .me { margin-left: auto; }
+.filters input { width: 200px; }
+.who { display: inline-flex; align-items: center; gap: 8px; }
+.av { width: 22px; height: 22px; border-radius: 50%; color: #fff; font-size: 10px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.drawer input { border: 1px solid #d1d5db; border-radius: 6px; padding: 6px 8px; }

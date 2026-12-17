@@ -3,7 +3,7 @@
 import type { Transport } from './overlay.ts'
 
 const KEY = 'vr:comments'
-const log = (msg: string, data: unknown) => console.log(`%c[visual-review] ${msg}`, 'color:#4f46e5;font-weight:600', data)
+const log = (msg: string, data: unknown) => console.log(`%c[tack] ${msg}`, 'color:#4f46e5;font-weight:600', data)
 
 type Stored = Record<string, any>
 const load = (): Stored[] => JSON.parse(localStorage.getItem(KEY) ?? '[]')
@@ -61,12 +61,13 @@ export const localTransport: Transport = {
     }
     if (method === 'PATCH') {
       const c = find()
-      Object.assign(c, body)
+      const { author_name: actor, ...changes } = body
+      Object.assign(c, changes)
+      if (changes.status === 'resolved' || changes.status === 'wontfix') c.resolved_by = actor || null
       save(all)
       log('comment updated', { comment_id: c.id, ...body })
       return withCount(c)
     }
     throw new Error(`unsupported ${method} ${path}`)
   },
-  signIn() {},
 }

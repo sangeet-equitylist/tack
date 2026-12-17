@@ -1,12 +1,13 @@
-# Visual Review
+# Tack
 
-Internal QA tool: click an element on a live EquityList page, comment on it, triage the comments.
+Internal QA tool: click an element on a live EquityList page (PR previews), comment on it, triage the comments in an inbox.
 
-Start with `llm/README.md`. It covers architecture, decisions already made, the design system and known gotchas. Shipping: `deployment.md`. Running locally: `README.md`.
+Start with `llm/README.md`. It covers architecture, the decisions already made, the design system and known gotchas. Running locally: `README.md`. Hosting notes: `deployment.md`. Design history: `plan/backend/plan.md`.
 
 Rules:
-- Bun only (`bun run test`, `bun run typecheck`, `bun run build`). Run tests via `bun run test`, never a root `bun test`.
-- `packages/overlay/src/local.ts` and `apps/api` implement the same routes. Change both together.
-- Don't reintroduce screenshots or the Chrome extension; the user dropped both.
-- After changing the overlay, rebuild and copy `packages/overlay/dist/overlay.js` to `../monolith_app/public/visual-review/overlay.js`, then check it in the running app.
-- Next work: `plan/backend/plan.md` (approved, not built). Read it before touching `apps/api`.
+- The server is Go, built the way cairn is (`../cairn`): `make check` before you finish, and keep every Go file under 150 lines. Bun is only for building and testing the TypeScript; never run a root `bun test`.
+- `packages/overlay/src/local.ts` and the Go page routes (`internal/api/page.go`) implement the same contract. Change both together.
+- The trust rules are hard: never wrap `fetch`, XHR, `history` or `console`; make no network calls until the tool is turned on; listen only for `⌥⇧C` while it's off.
+- Don't reintroduce screenshots, accounts for commenters, or the Chrome extension; the user dropped all three.
+- After changing the overlay, run `make build` (embeds it) and `make overlay-to-monolith`, then check it in the running app.
+- Deployment (`devops/`, real IAP) is deliberately not built yet. Ask before adding it.

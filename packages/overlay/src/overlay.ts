@@ -3,9 +3,10 @@ import { getAnchor, findAnchor, normText, type Anchor } from './anchor.ts'
 export interface Transport {
   base: string // API/dashboard origin, used for "open in dashboard" links ('' = no backend)
   request<T = any>(method: string, path: string, body?: unknown): Promise<T>
-  signIn(): void
 }
-export class AuthError extends Error {}
+// The review server refused this page (unknown project, origin not allowed, paused).
+// The message is the server's, shown in the dock as-is.
+export class AccessError extends Error {}
 
 export type Mode = 'commenter' | 'reviewer'
 type Status = 'open' | 'in_progress' | 'resolved' | 'wontfix'
@@ -36,6 +37,7 @@ const STYLE = `
 button { all: unset; box-sizing: border-box; cursor: pointer; font: inherit; display: inline-flex; align-items: center; gap: 6px; }
 button:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid #D6293E; outline-offset: 2px; }
 button[disabled] { opacity: .5; cursor: default }
+a.b { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; box-sizing: border-box }
 .ic { display: inline-flex; width: 14px; height: 14px; flex: none }
 .ic svg { width: 100%; height: 100% }
 
@@ -249,9 +251,9 @@ const stClass = (c: Comment, detached: boolean) =>
 
 export function mount(t: Transport) {
   // script tag included twice: mount once per page
-  if (document.querySelector('visual-review-root')) return null
+  if (document.querySelector('tack-root')) return null
 
-  const host = document.createElement('visual-review-root')
+  const host = document.createElement('tack-root')
   // Own top-level stacking context: stays above the app's z-indexed headers/modals, takes no layout space.
   host.style.cssText = 'all:initial;position:fixed;top:0;left:0;width:0;height:0;z-index:2147483647;display:block'
   document.documentElement.appendChild(host)
@@ -264,7 +266,7 @@ export function mount(t: Transport) {
     <div class="card pop" role="dialog" aria-label="New comment" hidden></div>
     <div class="card panel" role="dialog" hidden></div>
     <div class="hints" aria-live="polite" hidden></div>
-    <div class="dock" role="toolbar" aria-label="Visual review"></div>`
+    <div class="dock" role="toolbar" aria-label="Tack"></div>`
   const $ = <T extends Element = HTMLElement>(s: string) => root.querySelector(s) as unknown as T
   const [hlM, hlC, tip, selBox, pinsEl, pop, panel, hints, dock] =
     ['.hl.m', '.hl.c', '.tip', '.sel', '.pins', '.pop', '.panel', '.hints', '.dock'].map((s) => $(s))
@@ -281,7 +283,6 @@ export function mount(t: Transport) {
   let openId: string | null = null
   let pendingScroll: string | null = null
   let error = ''
-  let needsAuth = false
   let showList = false
   let showHelp = false
   let listFilter: 'open' | 'done' | 'all' = 'open'
@@ -344,7 +345,6 @@ export function mount(t: Transport) {
       h('button', { class: 'b' + (showList ? ' on' : ''), onclick: toggleList, 'aria-label': `${open} open comments` },
         h('span', { class: 'count' + (open ? '' : ' zero') }, String(open)), open === 1 ? 'comment' : 'comments', key('L')),
       h('button', { class: 'b icon' + (showHelp ? ' on' : ''), title: 'Keyboard shortcuts (?)', 'aria-label': 'Keyboard shortcuts', onclick: toggleHelp }, '?'),
-      needsAuth && h('button', { class: 'b red', onclick: () => t.signIn() }, 'Sign in'),
       error && h('span', { class: 'err' }, error),
     )
   }
@@ -359,6 +359,8 @@ export function mount(t: Transport) {
 
   function setActive(on: boolean) {
     active = on
+    if (on) document.addEventListener('keydown', onShortcut, true)
+    else document.removeEventListener('keydown', onShortcut, true)
     if (on) {
       load()
       requestAnimationFrame(tick)
@@ -379,11 +381,9 @@ export function mount(t: Transport) {
       const r = await t.request<{ items: Comment[] }>('GET', `/api/comments?page_url=${encodeURIComponent(location.href)}&limit=500`)
       comments = r.items
       error = ''
-      needsAuth = false
     } catch (e) {
       comments = []
-      needsAuth = e instanceof AuthError
-      error = needsAuth ? '' : "Couldn't load comments"
+      error = e instanceof AccessError ? e.message : "Couldn't load comments"
     }
     resolveAll()
     renderPins()
@@ -422,7 +422,6 @@ export function mount(t: Transport) {
     }
   }, 700)
   window.addEventListener('hashchange', openFromHash)
-  window.addEventListener('focus', () => needsAuth && active && load())
 
   // ---------- pins ----------
   const visible = () => (active ? comments.filter((c) => !isDone(c.status) || c.id === openId) : [])
@@ -695,8 +694,7 @@ export function mount(t: Transport) {
         toast('Comment added')
       } catch (e) {
         saveBtn.removeAttribute('disabled')
-        needsAuth = e instanceof AuthError
-        error = needsAuth ? 'Sign in to comment' : "Couldn't save. Try again."
+        error = e instanceof AccessError ? e.message : "Couldn't save. Try again."
         renderDock()
       }
     }
@@ -789,7 +787,7 @@ export function mount(t: Transport) {
     const detached = !found.get(id)
 
     const setStatus = async (status: Status, msg: string) => {
-      await t.request('PATCH', `/api/comments/${id}`, { status })
+      await t.request('PATCH', `/api/comments/${id}`, { status, author_name: myName })
       await load()
       openThread(id)
       toast(msg)
@@ -842,11 +840,11 @@ export function mount(t: Transport) {
       h('div', { class: 'scroll' },
         detached && h('div', { class: 'warn' }, icon('alert'), "This element isn't on the page any more. The comment is pinned where it used to be."),
         msg(data.author_name, data.created_at, data.body),
-        ...data.replies.map((r) => msg(r.author_name, r.created_at, r.body))),
+        ...(data.replies ?? []).map((r) => msg(r.author_name, r.created_at, r.body))),
       h('div', { class: 'replybox' }, ta),
       h('div', { class: 'foot' },
         copy,
-        t.base && h('a', { class: 'b', href: `${t.base}/#c=${id}`, target: '_blank', rel: 'noreferrer' }, icon('ext'), 'Dashboard'),
+        t.base && h('a', { class: 'b', href: `${t.base}/inbox/#c=${id}`, target: '_blank', rel: 'noreferrer' }, icon('ext'), 'Inbox'),
         h('span', { style: 'margin-left:auto' }),
         resolve,
         h('button', { class: 'b red', title: `${MOD}+Enter`, onclick: reply }, 'Reply')))
@@ -893,17 +891,22 @@ export function mount(t: Transport) {
     openThread(next.id, true)
   }
 
+  // While off, the only key listened for is ⌥⇧C, and every other key returns at
+  // once. The full shortcut set is attached on activation and removed on
+  // deactivation. Keystrokes are never sent anywhere. (A key listener plus
+  // network calls is what antivirus heuristics flag; see llm/README.md.)
   // Capture phase so a handled key doesn't also trigger the app's own shortcuts.
   document.addEventListener('keydown', (e) => {
+    if (!(e.altKey && e.shiftKey && e.code === 'KeyC')) return
+    e.preventDefault()
+    e.stopImmediatePropagation()
+    if (!active) setActive(true)
+    else if (mode === 'commenter') picking ? stopPick() : startPick()
+    else setActive(false)
+  }, true)
+
+  function onShortcut(e: KeyboardEvent) {
     const done = () => (e.preventDefault(), e.stopImmediatePropagation())
-    // Alt+Shift+C works everywhere: turn on, then start/stop picking (commenter) or turn off (reviewer)
-    if (e.altKey && e.shiftKey && e.code === 'KeyC') {
-      done()
-      if (!active) setActive(true)
-      else if (mode === 'commenter') picking ? stopPick() : startPick()
-      else setActive(false)
-      return
-    }
     if (!active || picking || e.metaKey || e.ctrlKey || e.altKey) return
     if (typing(e)) {
       // Esc in our own text box: leave the box
@@ -928,7 +931,7 @@ export function mount(t: Transport) {
       default: return
     }
     done()
-  }, true)
+  }
 
   const SHORTCUTS: [string, [string[], string][]][] = [
     ['Anywhere', [[[ALT, SHIFT, 'C'], 'Turn on, or start commenting'], [['C'], 'Comment on something'], [['J'], 'Next comment'], [['K'], 'Previous comment'],

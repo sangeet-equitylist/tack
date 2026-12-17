@@ -1,4 +1,12 @@
 node_modules
-dist
+packages/overlay/dist
 .env
 .playwright-mcp
+bin
+coverage.out
+tackserver.yaml
+# built by `make ui`, embedded by the Go build; the .gitkeep placeholders stay
+internal/web/dist/*
+!internal/web/dist/.gitkeep
+internal/web/sdk/*
+!internal/web/sdk/.gitkeep
