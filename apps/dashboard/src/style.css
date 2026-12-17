@@ -147,3 +147,25 @@ button { cursor: pointer; }
   .detail { display: none; }
   .has-detail .detail { display: block; position: fixed; inset: 0; z-index: 10; background: #fff; }
 }
+
+/* ---- finding and clearing environments ---- */
+.env-search { margin: 0 20px 8px; width: calc(100% - 40px); border: 0; border-bottom: 1px solid var(--rule); padding: 4px 0; background: none; font-size: 13px; }
+.env-search:focus { outline: none; border-bottom-color: var(--ink); }
+.env-none { padding: 7px 20px; font-size: 13px; color: var(--quiet); }
+.env-delete { margin: 8px 20px 12px; border: 0; background: none; padding: 0; text-align: left; font-size: 13px; color: #A3192B; text-decoration: underline; text-underline-offset: 3px; }
+
+.confirm { width: min(440px, calc(100% - 32px)); border: 1px solid var(--ink); border-radius: 4px; padding: 24px; color: var(--ink); }
+.confirm::backdrop { background: rgba(30, 28, 36, .35); }
+.confirm h2 { margin: 0 0 10px; font-size: 18px; }
+.confirm p { margin: 0 0 16px; color: var(--soft); }
+.confirm label { display: block; font-size: 13px; color: var(--soft); margin-bottom: 6px; }
+.confirm input { width: 100%; border: 1px solid var(--rule); border-radius: 3px; padding: 8px 10px; font: 14px var(--mono); }
+.confirm input:focus { outline: none; border-color: var(--ink); }
+.confirm .error { margin: 10px 0 0; }
+.confirm-row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.confirm-row button { border-radius: 3px; padding: 7px 14px; font-size: 13px; font-weight: 500; }
+.cancel { border: 1px solid var(--rule); background: #fff; }
+.danger { border: 1px solid #A3192B; background: #A3192B; color: #fff; }
+.danger:disabled { background: #fff; color: var(--quiet); border-color: var(--rule); cursor: default; }
+@media (max-width: 1000px) { .env-search, .env-delete { display: none; } }
+.nowrap { white-space: nowrap; }

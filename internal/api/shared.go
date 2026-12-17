@@ -1,7 +1,6 @@
 package api
 
 import (
-	"encoding/json"
 	"net/http"
 	"regexp"
 
@@ -34,23 +33,6 @@ func (s *Server) patch(w http.ResponseWriter, r *http.Request, in patchInput, pr
 	if in.Status != nil && !statuses[*in.Status] {
 		writeError(w, http.StatusBadRequest, "status must be open, in_progress, resolved or wontfix")
 		return
-	}
-	if len(in.Assignee) > 0 {
-		p.SetAssignee = true
-		var name *string
-		if err := json.Unmarshal(in.Assignee, &name); err != nil {
-			writeError(w, http.StatusBadRequest, "assignee must be a name or null")
-			return
-		}
-		if name != nil {
-			trimmed := text(*name, 254)
-			if trimmed == "" {
-				writeError(w, http.StatusBadRequest, "assignee must be a name or null")
-				return
-			}
-			name = &trimmed
-		}
-		p.Assignee = name
 	}
 	if actor == "" {
 		actor = "someone"

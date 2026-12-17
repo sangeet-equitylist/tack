@@ -17,7 +17,6 @@ type Comment = {
   body: string
   status: Status
   author_name: string
-  assignee_name: string | null
   resolved_by: string | null
   reply_count: number
   created_at: string
@@ -90,8 +89,10 @@ function Inbox({ me }: { me: string }) {
   const [project, setProject] = useState(remembered('project'))
   const [envs, setEnvs] = useState<Env[]>([])
   const [origin, setOrigin] = useState('')
+  const [envQuery, setEnvQuery] = useState('')
+  const [deleting, setDeleting] = useState<Env | null>(null)
   const [tab, setTab] = useState<Tab>('open')
-  const [filters, setFilters] = useState({ q: '', url: '', author: '', assignee: '' })
+  const [filters, setFilters] = useState({ q: '', url: '', author: '' })
   const [showFilters, setShowFilters] = useState(false)
   const [items, setItems] = useState<Comment[]>([])
   const [more, setMore] = useState(false)
@@ -160,8 +161,10 @@ function Inbox({ me }: { me: string }) {
   }, [items, openId])
 
   const filter = (k: keyof typeof filters) => (e: { target: { value: string } }) => setFilters({ ...filters, [k]: e.target.value })
-  const extraFilters = [filters.url, filters.author, filters.assignee].filter(Boolean).length
+  const extraFilters = [filters.url, filters.author].filter(Boolean).length
   const allOpen = envs.reduce((n, e) => n + e.open, 0)
+  const shownEnvs = envs.filter((e) => envName(e.origin).toLowerCase().includes(envQuery.trim().toLowerCase()))
+  const selectedEnv = envs.find((e) => e.origin === origin)
 
   return (
     <div className={`app ${openId ? 'has-detail' : ''}`}>
@@ -175,20 +178,29 @@ function Inbox({ me }: { me: string }) {
         )}
         {projects.length === 1 && <div className="project-name">{projects[0]!.name}</div>}
         <h2>Environments</h2>
+        <input className="env-search" type="search" placeholder="Find a preview, e.g. 4590" value={envQuery}
+          onChange={(e) => setEnvQuery(e.target.value)} aria-label="Find a preview"
+          onKeyDown={(e) => { if (e.key === 'Enter' && shownEnvs[0]) setOrigin(shownEnvs[0].origin) }} />
         <ul className="envs">
-          <li>
-            <button className={origin === '' ? 'on' : ''} onClick={() => setOrigin('')}>
-              <span>All environments</span><span className="count">{allOpen || ''}</span>
-            </button>
-          </li>
-          {envs.map((e) => (
+          {!envQuery && (
+            <li>
+              <button className={origin === '' ? 'on' : ''} onClick={() => setOrigin('')}>
+                <span>All environments</span><span className="count">{allOpen || ''}</span>
+              </button>
+            </li>
+          )}
+          {shownEnvs.map((e) => (
             <li key={e.origin}>
               <button className={origin === e.origin ? 'on' : ''} onClick={() => setOrigin(e.origin)} title={host(e.origin)}>
                 <span>{envName(e.origin)}</span><span className="count">{e.open || ''}</span>
               </button>
             </li>
           ))}
+          {envQuery && !shownEnvs.length && <li className="env-none">No preview matches “{envQuery}”.</li>}
         </ul>
+        {selectedEnv && (
+          <button className="env-delete" onClick={() => setDeleting(selectedEnv)}>Delete {envName(selectedEnv.origin)}…</button>
+        )}
         <div className="me">{me}</div>
       </aside>
 
@@ -209,7 +221,6 @@ function Inbox({ me }: { me: string }) {
             <div className="more-filters">
               <input placeholder="Page contains" value={filters.url} onChange={filter('url')} aria-label="Page contains" />
               <input placeholder="Author" value={filters.author} onChange={filter('author')} aria-label="Author" />
-              <input placeholder="Assignee" value={filters.assignee} onChange={filter('assignee')} aria-label="Assignee" />
             </div>
           )}
         </div>
@@ -223,7 +234,6 @@ function Inbox({ me }: { me: string }) {
                 <span className="item-meta">
                   <span>{c.author_name}</span>
                   {c.status !== 'open' && <span className={`status ${c.status}`}>{LABEL[c.status]}</span>}
-                  {c.assignee_name && <span className="assignee" title={`Assigned to ${c.assignee_name}`}>for {c.assignee_name.split('@')[0]}</span>}
                   <span className="spacer" />
                   {c.reply_count > 0 && <span className="replies">{c.reply_count} {c.reply_count === 1 ? 'reply' : 'replies'}</span>}
                   <time dateTime={c.created_at} title={fmt(c.created_at)}>{ago(c.created_at)}</time>
@@ -243,6 +253,10 @@ function Inbox({ me }: { me: string }) {
           </div>
         )}
       </section>
+      {deleting && (
+        <DeleteEnv env={deleting} project={project} onCancel={() => setDeleting(null)}
+          onDone={() => { setDeleting(null); setOrigin(''); open(null); refresh() }} />
+      )}
     </div>
   )
 }
@@ -250,11 +264,10 @@ function Inbox({ me }: { me: string }) {
 function Detail({ id, me, onClose, onChange }: { id: string; me: string; onClose: () => void; onChange: () => void }) {
   const [c, setC] = useState<Comment | null>(null)
   const [reply, setReply] = useState('')
-  const [assignee, setAssignee] = useState('')
   const [error, setError] = useState('')
 
   useEffect(() => {
-    api<Comment>('GET', `/comments/${id}`).then((r) => (setC(r), setAssignee(r.assignee_name ?? '')), (e) => setError(e.message))
+    api<Comment>('GET', `/comments/${id}`).then(setC, (e) => setError(e.message))
   }, [id])
 
   async function act(call: () => Promise<Comment>) {
@@ -271,9 +284,6 @@ function Detail({ id, me, onClose, onChange }: { id: string; me: string; onClose
   const patch = (body: Record<string, unknown>) => act(() => api('PATCH', `/comments/${id}`, body))
   async function send() {
     if (reply.trim() && (await act(() => api('POST', `/comments/${id}/replies`, { body: reply })))) setReply('')
-  }
-  const saveAssignee = () => {
-    if (c && assignee.trim() !== (c.assignee_name ?? '')) patch({ assignee: assignee.trim() || null })
   }
 
   let content: ReactNode = <div className="mute pad">{error || 'Loading…'}</div>
@@ -308,14 +318,11 @@ function Detail({ id, me, onClose, onChange }: { id: string; me: string; onClose
             <a className="open-page" href={`${c.full_url}#vr=${c.id}`} target="_blank" rel="noreferrer">Open on page</a>
           </div>
 
-          <dl className="facts">
-            <dt>Assignee</dt>
-            <dd>
-              <input value={assignee} placeholder="Add a name or email" onChange={(e) => setAssignee(e.target.value)}
-                onBlur={saveAssignee} onKeyDown={(e) => e.key === 'Enter' && saveAssignee()} aria-label="Assignee" />
-            </dd>
-            {c.resolved_by && <><dt>Closed by</dt><dd>{c.resolved_by}</dd></>}
-          </dl>
+          {c.resolved_by && (
+            <dl className="facts">
+              <dt>Closed by</dt><dd>{c.resolved_by}</dd>
+            </dl>
+          )}
 
           {(c.replies ?? []).length > 0 && (
             <div className="replies-list">
@@ -344,4 +351,45 @@ function Detail({ id, me, onClose, onChange }: { id: string; me: string; onClose
     )
 
   return <div className="detail-inner">{content}</div>
+}
+
+// Clearing an environment removes every comment and reply on it, for good,
+// so the name has to be typed out. The server checks the same thing.
+function DeleteEnv({ env, project, onCancel, onDone }: { env: Env; project: string; onCancel: () => void; onDone: () => void }) {
+  const name = envName(env.origin)
+  const [typed, setTyped] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => { ref.current?.showModal() }, [])
+
+  async function remove() {
+    if (typed !== name || busy) return
+    setBusy(true)
+    try {
+      await api('DELETE', `/environments${project ? `?project=${project}` : ''}`, { origin: env.origin, confirm: typed })
+      onDone()
+    } catch (e) {
+      setError((e as Error).message)
+      setBusy(false)
+    }
+  }
+
+  return (
+    <dialog ref={ref} className="confirm" onCancel={onCancel} onClose={onCancel}>
+      <h2>Delete {name}?</h2>
+      <p>
+        This permanently deletes all {env.total} {env.total === 1 ? 'comment' : 'comments'} on <span className="nowrap">{host(env.origin)}</span>, with their replies.
+        It can't be undone.
+      </p>
+      <label htmlFor="confirm-name">Type <b>{name}</b> to confirm</label>
+      <input id="confirm-name" value={typed} onChange={(e) => setTyped(e.target.value)} autoFocus autoComplete="off" spellCheck={false}
+        onKeyDown={(e) => e.key === 'Enter' && remove()} />
+      {error && <p className="error">{error}</p>}
+      <div className="confirm-row">
+        <button className="cancel" onClick={onCancel}>Cancel</button>
+        <button className="danger" onClick={remove} disabled={typed !== name || busy}>{busy ? 'Deleting…' : `Delete ${name}`}</button>
+      </div>
+    </dialog>
+  )
 }

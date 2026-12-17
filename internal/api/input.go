@@ -1,7 +1,6 @@
 package api
 
 import (
-	"encoding/json"
 	"errors"
 	"strings"
 	"unicode/utf8"
@@ -61,11 +60,10 @@ type replyInput struct {
 	AuthorName string `json:"author_name"`
 }
 
-// patchInput: absent assignee leaves it alone, null clears it.
+// patchInput: an absent status leaves it alone.
 type patchInput struct {
-	Status     *string         `json:"status"`
-	Assignee   json.RawMessage `json:"assignee"`
-	AuthorName string          `json:"author_name"`
+	Status     *string `json:"status"`
+	AuthorName string  `json:"author_name"`
 }
 
 // text trims and bounds a free-text field, returning "" when it is unusable.

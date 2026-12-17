@@ -67,7 +67,7 @@ func (s *Server) inboxList(w http.ResponseWriter, r *http.Request) {
 	}
 	q := r.URL.Query()
 	f := store.Filter{
-		ProjectID: id, Origin: q.Get("origin"), Author: q.Get("author"), Assignee: q.Get("assignee"),
+		ProjectID: id, Origin: q.Get("origin"), Author: q.Get("author"),
 		URLContains: q.Get("url"), Text: q.Get("q"), NewestFirst: true,
 	}
 	f.Limit, _ = strconv.Atoi(q.Get("limit"))

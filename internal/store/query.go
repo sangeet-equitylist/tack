@@ -14,7 +14,6 @@ type Filter struct {
 	Origin      string // one environment
 	Statuses    []string
 	Author      string
-	Assignee    string
 	URLContains string
 	Text        string
 	Limit       int
@@ -48,9 +47,6 @@ func (s *Store) Comments(ctx context.Context, f Filter) ([]Comment, error) {
 	}
 	if f.Author != "" {
 		add("c.author_name ilike $%d", like(f.Author))
-	}
-	if f.Assignee != "" {
-		add("c.assignee ilike $%d", like(f.Assignee))
 	}
 	if f.URLContains != "" {
 		add("c.url_key ilike $%d", like(f.URLContains))

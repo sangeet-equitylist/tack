@@ -18,7 +18,6 @@ type Comment struct {
 	Body       string          `json:"body"`
 	Status     string          `json:"status"`
 	AuthorName string          `json:"author_name"`
-	Assignee   *string         `json:"assignee_name"`
 	ResolvedBy *string         `json:"resolved_by"`
 	ReplyCount int             `json:"reply_count"`
 	CreatedAt  time.Time       `json:"created_at"`
@@ -44,7 +43,7 @@ type NewComment struct {
 
 const commentSelect = `
 select c.id, p.key, c.url_key, c.full_url, c.origin, c.anchor, c.body, c.status,
-       c.author_name, c.assignee, c.resolved_by,
+       c.author_name, c.resolved_by,
        (select count(*) from replies r where r.comment_id = c.id)::int,
        c.created_at, c.updated_at, c.resolved_at
 from comments c join projects p on p.id = c.project_id`
@@ -53,7 +52,7 @@ func scanComment(row interface{ Scan(...any) error }) (Comment, error) {
 	var c Comment
 	var anchor []byte
 	err := row.Scan(&c.ID, &c.ProjectKey, &c.URLKey, &c.FullURL, &c.Origin, &anchor, &c.Body, &c.Status,
-		&c.AuthorName, &c.Assignee, &c.ResolvedBy, &c.ReplyCount, &c.CreatedAt, &c.UpdatedAt, &c.ResolvedAt)
+		&c.AuthorName, &c.ResolvedBy, &c.ReplyCount, &c.CreatedAt, &c.UpdatedAt, &c.ResolvedAt)
 	c.Anchor = anchor
 	return c, err
 }

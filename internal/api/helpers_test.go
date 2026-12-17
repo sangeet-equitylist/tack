@@ -116,7 +116,6 @@ type commentJSON struct {
 	AuthorName string         `json:"author_name"`
 	ResolvedBy *string        `json:"resolved_by"`
 	ResolvedAt *string        `json:"resolved_at"`
-	Assignee   *string        `json:"assignee_name"`
 	Anchor     map[string]any `json:"anchor"`
 	Replies    []struct {
 		AuthorName string `json:"author_name"`

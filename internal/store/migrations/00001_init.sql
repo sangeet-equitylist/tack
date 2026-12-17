@@ -27,7 +27,7 @@ create table comments (
   -- An alias the person typed, or the IAP email for inbox actions. Nothing
   -- here is an account.
   author_name text not null,
-  assignee    text,
+  assignee    text, -- unused since assignees were removed; kept so no migration drops data
   resolved_by text,
   user_agent  text,
   created_at  timestamptz not null default now(),

@@ -16,7 +16,6 @@ type Comment = {
   status: Status
   anchor: Anchor
   author_name: string
-  assignee_name: string | null
   reply_count: number
   created_at: string
 }

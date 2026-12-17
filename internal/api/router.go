@@ -48,6 +48,7 @@ func (s *Server) Handler() http.Handler {
 		inbox.Get("/inbox/api/me", s.inboxMe)
 		inbox.Get("/inbox/api/projects", s.inboxProjects)
 		inbox.Get("/inbox/api/environments", s.inboxEnvironments)
+		inbox.Delete("/inbox/api/environments", s.inboxDeleteEnvironment)
 		inbox.Get("/inbox/api/comments", s.inboxList)
 		inbox.Get("/inbox/api/comments/{id}", s.inboxGet)
 		inbox.Patch("/inbox/api/comments/{id}", s.inboxPatch)

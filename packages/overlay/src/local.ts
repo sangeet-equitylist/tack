@@ -43,7 +43,6 @@ export const localTransport: Transport = {
         body: body.body,
         status: 'open',
         author_name: body.author_name || 'Anonymous',
-        assignee_name: null,
         created_at: new Date().toISOString(),
         replies: [],
       }

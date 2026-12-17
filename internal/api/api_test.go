@@ -45,8 +45,8 @@ func TestPageCommentLifecycle(t *testing.T) {
 		t.Errorf("resolve: %+v", resolved)
 	}
 	var reopened commentJSON
-	h.do("PATCH", "/api/comments/"+c.ID, page("VR-EQL", pr1), map[string]any{"status": "open", "assignee": "Priya"}, &reopened)
-	if reopened.ResolvedAt != nil || reopened.ResolvedBy != nil || reopened.Assignee == nil || *reopened.Assignee != "Priya" {
+	h.do("PATCH", "/api/comments/"+c.ID, page("VR-EQL", pr1), map[string]string{"status": "open"}, &reopened)
+	if reopened.ResolvedAt != nil || reopened.ResolvedBy != nil {
 		t.Errorf("reopen: %+v", reopened)
 	}
 }
