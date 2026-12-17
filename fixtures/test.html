@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Fixture: Employee Directory</title>
+    <style>
+      body { font-family: sans-serif; margin: 24px; }
+      table { border-collapse: collapse; width: 100%; }
+      td, th { padding: 12px; border-bottom: 1px solid #eee; text-align: left; }
+      tbody tr { margin: 8px 14px; }
+      .badge { background: #fff1e6; color: #c2410c; padding: 2px 8px; border-radius: 6px; }
+    </style>
+  </head>
+  <body>
+    <h1>Employee Directory</h1>
+    <button data-testid="add-btn">+ Add</button>
+    <table>
+      <thead><tr><th>Name</th><th>Status</th><th>Login Email</th></tr></thead>
+      <tbody>
+        <tr><td>Jane</td><td><span class="badge">Terminated</span></td><td>jane1101@example.com</td></tr>
+        <tr><td>Alan Kay</td><td><span class="badge">Terminated</span></td><td>farheen+8@example.com</td></tr>
+        <tr><td>Reema Limbad</td><td><span class="badge">Terminated</span></td><td>farheen+7@gmail.com</td></tr>
+      </tbody>
+    </table>
+    <script type="module" src="../packages/overlay/src/script.ts"></script>
+  </body>
+</html>

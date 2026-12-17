@@ -1,0 +1,20 @@
+{
+  "name": "visual-review",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "bun --hot apps/api/src/index.ts",
+    "start": "bun apps/api/src/index.ts",
+    "build": "bun run --filter '@vr/overlay' build",
+    "test": "bun run --filter '@vr/overlay' --filter '@vr/api' test",
+    "typecheck": "tsc -p packages/overlay && tsc -p apps/api"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0",
+    "@types/bun": "latest"
+  }
+}
