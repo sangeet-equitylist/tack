@@ -59,7 +59,8 @@ func (s *Server) Handler() http.Handler {
 
 	if s.Overlay != nil {
 		r.Get("/overlay.js", s.Overlay.ServeHTTP)
-		r.Get("/shot.js", s.Overlay.ServeHTTP)
+		// Under /api/ because that is what the load balancer leaves outside IAP.
+		r.Get("/api/shot.js", s.Overlay.ServeHTTP)
 	}
 	if s.Inbox != nil {
 		r.Get(web.InboxPrefix+"*", s.Inbox.ServeHTTP)

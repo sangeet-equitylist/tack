@@ -20,7 +20,7 @@ function lib(base: string): Promise<H2C> {
   if (window.tackHtml2canvas) return Promise.resolve(window.tackHtml2canvas)
   loading ??= new Promise((resolve, reject) => {
     const s = document.createElement('script')
-    s.src = base + '/shot.js'
+    s.src = base + '/api/shot.js'
     s.async = true
     s.onload = () => (window.tackHtml2canvas ? resolve(window.tackHtml2canvas) : reject(new Error('shot.js loaded without a renderer')))
     s.onerror = () => ((loading = null), reject(new Error("couldn't load the screenshot library")))
