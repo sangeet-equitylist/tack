@@ -1,0 +1,169 @@
+creationTimestamp: '2026-09-21T20:11:24.534-07:00'
+defaultService: https://www.googleapis.com/compute/v1/projects/equitylist-preview/global/backendServices/preview-be-iap
+fingerprint: gWIs9GddjH0=
+hostRules:
+- hosts:
+  - ci.equitylist.co
+  pathMatcher: ci
+- hosts:
+  - cairn.equitylist.co
+  pathMatcher: cairn
+- hosts:
+  - signalai.equitylist.co
+  pathMatcher: signalai
+- hosts:
+  - cognitivebear.equitylist.co
+  - cognitivebear-in.equitylist.co
+  pathMatcher: cognitivebear
+- hosts:
+  - metabase.equitylist.co
+  pathMatcher: metabase
+- hosts:
+  - ease.equitylist.co
+  pathMatcher: ease
+- hosts:
+  - ease-staging.equitylist.co
+  pathMatcher: ease-staging
+- hosts:
+  - cms.equitylist.co
+  pathMatcher: elwebsite-cms
+- hosts:
+  - stg-7218df20.equitylist.co
+  pathMatcher: elwebsite-web-staging
+- hosts:
+  - forms.equitylist.co
+  pathMatcher: forms-matcher
+- hosts:
+  - tack.equitylist.co
+  pathMatcher: tack
+id: '6755925487376944947'
+kind: compute#urlMap
+name: preview-urlmap
+pathMatchers:
+- defaultService: https://www.googleapis.com/compute/v1/projects/equitylist-preview/global/backendServices/cb-admin
+  name: cognitivebear
+  pathRules:
+  - paths:
+    - /webhook/github
+    - /webhook/slack/events
+    - /webhook/slack/interactivity
+    - /webhook/sentry
+    - /webhook/notion
+    - /health
+    service: https://www.googleapis.com/compute/v1/projects/equitylist-preview/global/backendServices/cb-webhooks
+- defaultService: https://www.googleapis.com/compute/v1/projects/equitylist-preview/global/backendServices/signalai-be
+  name: signalai
+- defaultService: https://www.googleapis.com/compute/v1/projects/equitylist-preview/global/backendServices/cairn-be
+  name: cairn
+  pathRules:
+  - paths:
+    - /sdk/*
+    - /api/ingest
+    service: https://www.googleapis.com/compute/v1/projects/equitylist-preview/global/backendServices/cairn-public-be
+- defaultService: https://www.googleapis.com/compute/v1/projects/equitylist-preview/global/backendServices/preview-be-iap
+  name: ci
+  pathRules:
+  - paths:
+    - /api/hook
+    - /api/hook/*
+    service: https://www.googleapis.com/compute/v1/projects/equitylist-preview/global/backendServices/preview-be
+- defaultService: https://www.googleapis.com/compute/v1/projects/equitylist-preview/global/backendServices/metabase-be
+  name: metabase
+- defaultService: https://www.googleapis.com/compute/v1/projects/equitylist-preview/global/backendServices/ease-be
+  name: ease
+- defaultService: https://www.googleapis.com/compute/v1/projects/equitylist-preview/global/backendServices/ease-staging-be
+  name: ease-staging
+- defaultService: https://www.googleapis.com/compute/v1/projects/equitylist-preview/global/backendServices/elwebsite-cms-be
+  name: elwebsite-cms
+  pathRules:
+  - paths:
+    - /site-preview
+    - /site-preview/*
+    routeAction:
+      urlRewrite:
+        pathPrefixRewrite: /
+    service: https://www.googleapis.com/compute/v1/projects/equitylist-preview/global/backendServices/elwebsite-cms-preview-be
+  - paths:
+    - /static/*
+    - /lp-embeds/*
+    service: https://www.googleapis.com/compute/v1/projects/equitylist-preview/global/backendServices/elwebsite-cms-preview-be
+- defaultService: https://www.googleapis.com/compute/v1/projects/equitylist-preview/global/backendBuckets/equitylist-web-static-staging-be
+  name: elwebsite-web-staging
+  pathRules:
+  - paths:
+    - /media/*
+    routeAction:
+      urlRewrite:
+        pathPrefixRewrite: /
+    service: https://www.googleapis.com/compute/v1/projects/equitylist-preview/global/backendBuckets/equitylist-cms-media-be
+- defaultService: https://www.googleapis.com/compute/v1/projects/equitylist-preview/global/backendServices/elwebsite-forms-api-be
+  name: forms-matcher
+  pathRules:
+  - paths:
+    - /*
+    service: https://www.googleapis.com/compute/v1/projects/equitylist-preview/global/backendServices/elwebsite-forms-api-be
+- defaultService: https://www.googleapis.com/compute/v1/projects/equitylist-preview/global/backendServices/tack-be
+  name: tack
+  pathRules:
+  - paths:
+    - /api/*
+    - /overlay.js
+    service: https://www.googleapis.com/compute/v1/projects/equitylist-preview/global/backendServices/tack-public-be
+selfLink: https://www.googleapis.com/compute/v1/projects/equitylist-preview/global/urlMaps/preview-urlmap
+tests:
+- description: ''
+  host: ci.equitylist.co
+  path: /api/hook
+  service: https://www.googleapis.com/compute/v1/projects/equitylist-preview/global/backendServices/preview-be
+- description: ''
+  host: ci.equitylist.co
+  path: /repos/1
+  service: https://www.googleapis.com/compute/v1/projects/equitylist-preview/global/backendServices/preview-be-iap
+- description: ''
+  host: pr-1-app.preview.equitylist.co
+  path: /
+  service: https://www.googleapis.com/compute/v1/projects/equitylist-preview/global/backendServices/preview-be-iap
+- description: ''
+  host: cairn.equitylist.co
+  path: /
+  service: https://www.googleapis.com/compute/v1/projects/equitylist-preview/global/backendServices/cairn-be
+- description: ''
+  host: cairn.equitylist.co
+  path: /api/ingest
+  service: https://www.googleapis.com/compute/v1/projects/equitylist-preview/global/backendServices/cairn-public-be
+- description: ''
+  host: cairn.equitylist.co
+  path: /sdk/cairn.global.js
+  service: https://www.googleapis.com/compute/v1/projects/equitylist-preview/global/backendServices/cairn-public-be
+- description: ''
+  host: signalai.equitylist.co
+  path: /login/
+  service: https://www.googleapis.com/compute/v1/projects/equitylist-preview/global/backendServices/signalai-be
+- description: ''
+  host: cognitivebear.equitylist.co
+  path: /webhook/github
+  service: https://www.googleapis.com/compute/v1/projects/equitylist-preview/global/backendServices/cb-webhooks
+- description: ''
+  host: cognitivebear.equitylist.co
+  path: /admin/
+  service: https://www.googleapis.com/compute/v1/projects/equitylist-preview/global/backendServices/cb-admin
+- description: ''
+  host: cognitivebear-in.equitylist.co
+  path: /webhook/other
+  service: https://www.googleapis.com/compute/v1/projects/equitylist-preview/global/backendServices/cb-admin
+- description: ''
+  host: ease.equitylist.co
+  path: /
+  service: https://www.googleapis.com/compute/v1/projects/equitylist-preview/global/backendServices/ease-be
+- description: ''
+  host: ease.equitylist.co
+  path: /api/submit
+  service: https://www.googleapis.com/compute/v1/projects/equitylist-preview/global/backendServices/ease-be
+- description: ''
+  host: ease-staging.equitylist.co
+  path: /
+  service: https://www.googleapis.com/compute/v1/projects/equitylist-preview/global/backendServices/ease-staging-be
+- description: ''
+  host: ease-staging.equitylist.co
+  path: /api/submit
+  service: https://www.googleapis.com/compute/v1/projects/equitylist-preview/global/backendServices/ease-staging-be

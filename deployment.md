@@ -1,6 +1,6 @@
 # Deploying Tack
 
-**Status: the server is built; hosting has not been decided yet.** This file records what has been settled so far. The likely template is cairn's `devops/` (`/Users/mac-el/workspace/equitylist/cairn/devops`): one small VM behind the shared load balancer, Postgres on the box, deployed from a laptop over IAP. Cairn runs at `cairn.equitylist.co`; `tack.equitylist.co` beside it is the natural default.
+**Status: live at https://tack.equitylist.co since 2026-12-17.** Runs beside cairn on the `cairn` VM in project `equitylist-preview` (port 8089, Postgres database `tack`), behind the shared preview load balancer. Inbox behind IAP, open only to members of the `tack@equitylist.co` Google group; `/api/*` and `/overlay.js` public. Scripts and runbook: [`devops/README.md`](devops/README.md). Redeploy: `./devops/deploy.sh`.
 
 ## What has to run
 

@@ -1,0 +1,47 @@
+[Unit]
+Description=Tack server (QA comments: API, inbox, overlay)
+Documentation=https://github.com/equitylist/tack
+After=network-online.target postgresql.service
+Wants=network-online.target
+Requires=postgresql.service
+
+[Service]
+Type=simple
+User=tack
+Group=tack
+EnvironmentFile=/etc/tack/tackserver.env
+ExecStart=/usr/local/bin/tackserver -c /etc/tack/tackserver.yaml serve
+Restart=on-failure
+RestartSec=5s
+
+# Same hardening as cairnserver.service on this machine: the server reads a
+# config file, talks to the Postgres unix socket, and writes logs. Nothing else.
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+CapabilityBoundingSet=
+LimitCORE=0
+# A runaway tackserver must never starve cairn or Postgres on this shared box.
+MemoryMax=256M
+
+StateDirectory=tack
+ReadWritePaths=/var/run/postgresql
+
+[Install]
+WantedBy=multi-user.target

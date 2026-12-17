@@ -6,6 +6,7 @@ Read `README.md` for running locally and `deployment.md` for hosting notes (host
 
 ## Status (Dec 2026)
 
+- **Deployed 2026-12-17:** https://tack.equitylist.co, on cairn's VM in `equitylist-preview` (not `angellist-india-production`, despite cairn's own scripts). See `devops/README.md`; redeploy with `./devops/deploy.sh`. DNS zone `equity-list` lives in `angellist-india-production`. Scripts are additive only.
 - **Built:** the Go server (`tackserver`), modelled on cairn's structure. It serves:
   - the comment API for the overlay
   - the inbox at `/inbox/`, behind IAP
